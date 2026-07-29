@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHK PPMP Admin Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #7D0C0C 0%, #5a0909 100%);
+      min-height: 100vh;
+    }
+
+    .login-container { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+    .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); width: 100%; max-width: 400px; }
+    .login-box h1 { color: #7D0C0C; margin-bottom: 10px; font-size: 24px; }
+    .login-box p { color: #666; margin-bottom: 30px; font-size: 14px; }
+
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; margin-bottom: 8px; color: #333; font-weight: 500; font-size: 14px; }
+    .form-group input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .form-group input:focus { outline: none; border-color: #228B22; box-shadow: 0 0 0 3px rgba(34, 139, 34, 0.1); }
+
+    .login-btn { width: 100%; padding: 12px; background: #7D0C0C; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.3s; }
+    .login-btn:hover { background: #5a0909; }
+    .login-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .error-msg { color: #dc3545; font-size: 13px; margin-top: 10px; display: none; }
+
+    .dashboard { display: none; padding: 20px; }
+    .dashboard-header { background: white; padding: 20px 30px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+    .dashboard-header h1 { color: #7D0C0C; font-size: 24px; margin: 0; }
+    .logout-btn { background: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; transition: background 0.3s; }
+    .logout-btn:hover { background: #c82333; }
+
+    .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .summary-card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .summary-card h3 { color: #666; font-size: 14px; font-weight: 500; margin-bottom: 10px; text-transform: uppercase; }
+    .summary-card .value { color: #7D0C0C; font-size: 32px; font-weight: 700; }
+    .summary-card .label { color: #999; font-size: 12px; margin-top: 5px; }
+
+    .filters-section { background: white; padding: 20px 30px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .section-title { color: #7D0C0C; margin-bottom: 15px; font-size: 18px; font-weight: 600; }
+    .filters-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+    .filter-group { display: flex; flex-direction: column; }
+    .filter-group label { font-size: 13px; color: #666; margin-bottom: 5px; font-weight: 500; }
+    .filter-group input, .filter-group select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+
+    .export-btn { background: #228B22; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: background 0.3s; }
+    .export-btn:hover { background: #1a6b1a; }
+
+    .fund-breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+    .fund-card { background: #f8f9fa; border-left: 4px solid #228B22; padding: 15px; border-radius: 6px; }
+    .fund-card .fund-name { font-size: 12px; color: #666; font-weight: 500; margin-bottom: 5px; text-transform: uppercase; }
+    .fund-card .fund-amount { font-size: 24px; color: #228B22; font-weight: 700; }
+
+    .table-container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #7D0C0C; color: white; padding: 12px; text-align: left; font-weight: 600; position: sticky; top: 0; z-index: 10; }
+    td { padding: 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+    tr:hover { background: #f8f9fa; }
+
+    .priority-critical { background: #dc3545; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .priority-high { background: #ffc107; color: #333; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .priority-medium { background: #17a2b8; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .priority-low { background: #6c757d; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-block; }
+
+    .status-select { padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; width: 100%; }
+    .row-dirty { box-shadow: inset 3px 0 0 #ffc107; }
+
+    .action-btn { background: #228B22; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-top: 5px; }
+    .action-btn:hover { background: #1a6b1a; }
+    .action-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+    .loading { text-align: center; padding: 40px; color: white; }
+    .spinner { border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid white; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .no-data { text-align: center; padding: 40px; color: #999; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #228B22; color: white; padding: 14px 22px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); font-size: 14px; display: none; z-index: 100; }
+    .toast.error { background: #dc3545; }
+
+    @media (max-width: 768px) {
+      .dashboard-header { flex-direction: column; gap: 15px; text-align: center; }
+      .summary-cards { grid-template-columns: 1fr; }
+      .filters-row { grid-template-columns: 1fr; }
+      .table-container { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container" id="loginScreen">
+    <div class="login-box">
+      <h1>🔐 Admin Dashboard</h1>
+      <p>CHK PPMP Management Portal</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="username" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="login-btn" id="loginBtn">Login</button>
+        <div class="error-msg" id="loginError">Invalid username or password</div>
+      </form>
+    </div>
+  </div>
+
+  <div class="dashboard" id="dashboardScreen">
+    <div class="dashboard-header">
+      <div>
+        <h1>📊 PPMP Admin Dashboard</h1>
+        <p style="margin-top: 5px; font-size: 13px; color: #666;">Project Procurement Management Plan</p>
+      </div>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="loading" id="dashboardLoading">
+      <div class="spinner"></div>
+      <p>Loading dashboard data...</p>
+    </div>
+
+    <div id="dashboardContent" style="display: none;">
+      <div class="summary-cards">
+        <div class="summary-card">
+          <h3>Total Items</h3>
+          <div class="value" id="totalItems">0</div>
+          <div class="label">Procurement requests</div>
+        </div>
+        <div class="summary-card">
+          <h3>Total Estimated Cost</h3>
+          <div class="value" id="totalCost">₱0</div>
+          <div class="label">Budget requirement (excludes deferred)</div>
+        </div>
+        <div class="summary-card">
+          <h3>Pending Review</h3>
+          <div class="value" id="pendingItems">0</div>
+          <div class="label">Awaiting status</div>
+        </div>
+        <div class="summary-card">
+          <h3>Included in PPMP</h3>
+          <div class="value" id="includedItems">0</div>
+          <div class="label">Approved items</div>
+        </div>
+      </div>
+
+      <div class="filters-section">
+        <h3 class="section-title">💰 Budget Breakdown by Fund Source</h3>
+        <div id="fundBreakdown" class="fund-breakdown-grid"></div>
+      </div>
+
+      <div class="filters-section">
+        <div class="filters-row">
+          <div class="filter-group">
+            <label>Search</label>
+            <input type="text" id="searchInput" placeholder="Search description, submitter, unit...">
+          </div>
+          <div class="filter-group">
+            <label>Category</label>
+            <select id="categoryFilter"><option value="">All Categories</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Priority</label>
+            <select id="priorityFilter">
+              <option value="">All Priorities</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Status</label>
+            <select id="statusFilter"><option value="">All Statuses</option></select>
+          </div>
+          <div class="filter-group">
+            <label>Fiscal Year</label>
+            <select id="fyFilter">
+              <option value="">All Years</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+              <option value="2029">2029</option>
+              <option value="2030">2030</option>
+              <option value="2031">2031</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Fund Source</label>
+            <select id="fundSourceFilter"><option value="">All Fund Sources</option></select>
+          </div>
+          <div class="filter-group">
+            <label>&nbsp;</label>
+            <button class="export-btn" onclick="exportData()">📥 Export to CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>Submitter</th><th>Unit</th><th>Category</th><th>Description</th>
+              <th>Qty</th><th>Unit Cost</th><th>Total Cost</th><th>Priority</th><th>Quarter</th>
+              <th>FY</th><th>Purpose</th><th>Status</th><th>Fund Source</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody"></tbody>
+        </table>
+        <div class="no-data" id="noData" style="display: none;">No data found matching your filters.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Same proxy the submission form uses — see index.html for why.
+    const SCRIPT_URL = '/.netlify/functions/gs-proxy';
+
+    async function callServer(action, ...args) {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, args })
+      });
+      if (!res.ok) throw new Error('Network error (' + res.status + ')');
+      return res.json();
+    }
+
+    let allData = [];
+    let statusOptions = [];
+
+    document.getElementById('loginForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const loginBtn = document.getElementById('loginBtn');
+      const loginError = document.getElementById('loginError');
+
+      loginBtn.disabled = true;
+      loginError.style.display = 'none';
+
+      try {
+        const result = await callServer('verifyDashboardCredentials', username, password);
+        if (result.success && result.isValid) {
+          document.getElementById('loginScreen').style.display = 'none';
+          document.getElementById('dashboardScreen').style.display = 'block';
+          loadDashboard();
+        } else {
+          loginError.textContent = 'Invalid username or password';
+          loginError.style.display = 'block';
+        }
+      } catch (err) {
+        loginError.textContent = 'Error connecting to server: ' + err.message;
+        loginError.style.display = 'block';
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    function logout() {
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('dashboardScreen').style.display = 'none';
+      document.getElementById('loginForm').reset();
+      document.getElementById('loginError').style.display = 'none';
+    }
+
+    function showToast(message, isError) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast' + (isError ? ' error' : '');
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    async function loadDashboard() {
+      document.getElementById('dashboardLoading').style.display = 'block';
+      document.getElementById('dashboardContent').style.display = 'none';
+
+      try {
+        const result = await callServer('getDashboardData');
+        if (!result) throw new Error('No data received from server');
+
+        if (result.success) {
+          allData = result.data || [];
+          statusOptions = result.statusOptions || [];
+          updateSummary(result.summary);
+          populateFilters();
+          renderTable();
+          document.getElementById('dashboardLoading').style.display = 'none';
+          document.getElementById('dashboardContent').style.display = 'block';
+        } else {
+          showToast('Error loading data: ' + (result.message || 'Unknown error'), true);
+          document.getElementById('dashboardLoading').style.display = 'none';
+        }
+      } catch (err) {
+        showToast('Error loading dashboard: ' + err.message, true);
+        document.getElementById('dashboardLoading').style.display = 'none';
+      }
+    }
+
+    function updateSummary(summary) {
+      document.getElementById('totalItems').textContent = summary.totalItems;
+      document.getElementById('totalCost').textContent = '₱' + summary.totalEstimatedCost.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      document.getElementById('pendingItems').textContent = summary.byStatus['Pending Review'] || 0;
+      document.getElementById('includedItems').textContent = summary.byStatus['Included in PPMP'] || 0;
+
+      const fundBreakdownDiv = document.getElementById('fundBreakdown');
+      fundBreakdownDiv.innerHTML = '';
+
+      if (summary.byFundSource && Object.keys(summary.byFundSource).length > 0) {
+        const sortedFunds = Object.entries(summary.byFundSource).sort((a, b) => b[1] - a[1]);
+        sortedFunds.forEach(([fundSource, amount]) => {
+          const fundName = fundSource || 'Unassigned';
+          const card = document.createElement('div');
+          card.className = 'fund-card';
+          card.innerHTML = `<div class="fund-name">${fundName}</div><div class="fund-amount">₱${amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</div>`;
+          fundBreakdownDiv.appendChild(card);
+        });
+      } else {
+        fundBreakdownDiv.innerHTML = '<p style="color: #999; text-align: center;">No fund sources assigned yet</p>';
+      }
+    }
+
+    function populateFilters() {
+      const categories = new Set();
+      const fundSources = new Set();
+
+      allData.forEach(item => {
+        const cat = item.category === 'Others' ? item.categoryOther : item.category;
+        categories.add(cat);
+        if (item.fundSource) fundSources.add(item.fundSource);
+      });
+
+      const categorySelect = document.getElementById('categoryFilter');
+      categorySelect.innerHTML = '<option value="">All Categories</option>';
+      Array.from(categories).sort().forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat; option.textContent = cat;
+        categorySelect.appendChild(option);
+      });
+
+      const statusSelect = document.getElementById('statusFilter');
+      statusSelect.innerHTML = '<option value="">All Statuses</option>';
+      statusOptions.forEach(status => {
+        const option = document.createElement('option');
+        option.value = status; option.textContent = status;
+        statusSelect.appendChild(option);
+      });
+
+      const fundSourceSelect = document.getElementById('fundSourceFilter');
+      fundSourceSelect.innerHTML = '<option value="">All Fund Sources</option>';
+      Array.from(fundSources).sort().forEach(fund => {
+        const option = document.createElement('option');
+        option.value = fund; option.textContent = fund;
+        fundSourceSelect.appendChild(option);
+      });
+    }
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('categoryFilter').addEventListener('change', renderTable);
+    document.getElementById('priorityFilter').addEventListener('change', renderTable);
+    document.getElementById('statusFilter').addEventListener('change', renderTable);
+    document.getElementById('fyFilter').addEventListener('change', renderTable);
+    document.getElementById('fundSourceFilter').addEventListener('change', renderTable);
+
+    function renderTable() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      const categoryFilter = document.getElementById('categoryFilter').value;
+      const priorityFilter = document.getElementById('priorityFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+      const fyFilter = document.getElementById('fyFilter').value;
+      const fundSourceFilter = document.getElementById('fundSourceFilter').value;
+
+      const filtered = allData.filter(item => {
+        const category = item.category === 'Others' ? item.categoryOther : item.category;
+        const matchesSearch = !searchTerm ||
+          item.description.toLowerCase().includes(searchTerm) ||
+          item.name.toLowerCase().includes(searchTerm) ||
+          item.unit.toLowerCase().includes(searchTerm) ||
+          item.purpose.toLowerCase().includes(searchTerm);
+        const matchesCategory = !categoryFilter || category === categoryFilter;
+        const matchesPriority = !priorityFilter || item.priority === priorityFilter;
+        const matchesStatus = !statusFilter || item.status === statusFilter;
+        const matchesFY = !fyFilter || item.fiscalYear == fyFilter;
+        const matchesFundSource = !fundSourceFilter || item.fundSource === fundSourceFilter;
+        return matchesSearch && matchesCategory && matchesPriority && matchesStatus && matchesFY && matchesFundSource;
+      });
+
+      const tbody = document.getElementById('dataTableBody');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        document.getElementById('noData').style.display = 'block';
+        return;
+      }
+      document.getElementById('noData').style.display = 'none';
+
+      filtered.forEach(item => {
+        const category = item.category === 'Others' ? item.categoryOther : item.category;
+        const priorityClass = `priority-${item.priority.toLowerCase()}`;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${formatDate(item.timestamp)}</td>
+          <td>${item.name}<br><small style="color: #999;">${item.email}</small></td>
+          <td>${item.unit}</td>
+          <td>${category}</td>
+          <td><strong>${item.description}</strong></td>
+          <td>${item.quantity}</td>
+          <td>₱${parseFloat(item.unitCost).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+          <td><strong>₱${parseFloat(item.totalCost).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</strong></td>
+          <td><span class="${priorityClass}">${item.priority}</span></td>
+          <td>${item.quarter}</td>
+          <td>${item.fiscalYear}</td>
+          <td>${item.purpose}</td>
+          <td>
+            <select class="status-select" id="status-${item.rowIndex}" onchange="markDirty(${item.rowIndex})">
+              ${statusOptions.map(s => `<option value="${s}" ${s === item.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+          <td>
+            <input type="text" id="fundSource-${item.rowIndex}" value="${item.fundSource || ''}" placeholder="Enter fund source" oninput="markDirty(${item.rowIndex})" style="padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; width: 100%; margin-bottom: 5px;">
+          </td>
+          <td>
+            <button class="action-btn" id="update-${item.rowIndex}" onclick="updateStatus(${item.rowIndex})">Update</button><br>
+            ${item.quotation1 ? `<a href="${item.quotation1}" target="_blank" style="font-size: 11px;">Quote 1</a><br>` : ''}
+            ${item.quotation2 ? `<a href="${item.quotation2}" target="_blank" style="font-size: 11px;">Quote 2</a><br>` : ''}
+            ${item.quotation3 ? `<a href="${item.quotation3}" target="_blank" style="font-size: 11px;">Quote 3</a>` : ''}
+          </td>
+        `;
+        row.id = `row-${item.rowIndex}`;
+        tbody.appendChild(row);
+      });
+    }
+
+    function markDirty(rowIndex) {
+      document.getElementById(`row-${rowIndex}`).classList.add('row-dirty');
+    }
+
+    function formatDate(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    async function updateStatus(rowIndex) {
+      const newStatus = document.getElementById(`status-${rowIndex}`).value;
+      const fundSource = document.getElementById(`fundSource-${rowIndex}`).value;
+      const btn = document.getElementById(`update-${rowIndex}`);
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      try {
+        const result = await callServer('updateItemStatus', rowIndex, newStatus, fundSource, '');
+        if (result.success) {
+          showToast('Status and fund source updated');
+          await loadDashboard();
+        } else {
+          showToast('Error: ' + result.message, true);
+          btn.disabled = false;
+          btn.textContent = 'Update';
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message, true);
+        btn.disabled = false;
+        btn.textContent = 'Update';
+      }
+    }
+
+    async function exportData() {
+      try {
+        const result = await callServer('exportToCSV');
+        if (result.success) {
+          const blob = new Blob([result.csv], { type: 'text/csv' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = result.filename;
+          a.click();
+          window.URL.revokeObjectURL(url);
+        } else {
+          showToast('Error: ' + result.message, true);
+        }
+      } catch (err) {
+        showToast('Error: ' + err.message, true);
+      }
+    }
+  </script>
+</body>
+</html>
